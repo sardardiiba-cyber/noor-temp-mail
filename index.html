@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>نور میل | ایمیل موقت</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--line:#26364d;--muted:#9aabc2;--gold:#e8c77b;--text:#f4f6fb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#263d5e,transparent 55%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+main{width:min(920px,92%);margin:42px auto}.brand{text-align:center;margin-bottom:28px}.mark{width:58px;height:58px;border:1px solid #8e7547;border-radius:18px;display:grid;place-items:center;margin:auto;color:var(--gold);font-size:27px;background:#1a2638}.brand h1{font-size:30px;margin:12px 0 6px}.brand p,.muted{color:var(--muted);font-size:14px;line-height:1.9}
+.panel{background:linear-gradient(145deg,#172438,#111b2b);border:1px solid var(--line);border-radius:20px;padding:24px;margin:16px 0;box-shadow:0 18px 50px #0003}.label{font-size:13px;color:var(--muted);margin-bottom:10px}
+.address-row{display:flex;gap:10px;align-items:center}.address{direction:ltr;text-align:left;overflow-wrap:anywhere;flex:1;background:#0b1422;border:1px solid #30445e;border-radius:12px;padding:15px;font-size:16px;color:#fff;min-height:52px}
+button{border:0;border-radius:11px;padding:13px 17px;font:inherit;font-weight:bold;cursor:pointer;background:var(--gold);color:#182131}button.secondary{background:#263850;color:#e7edf7;border:1px solid #3b506c}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.status{font-size:13px;color:var(--muted);margin-top:12px;min-height:22px}.status.error{color:#ff9e9e}.status.ok{color:#9fe0b4}
+.inbox-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.inbox-head h2{font-size:18px;margin:0}.count{color:var(--gold);font-size:13px}
+.message{border-top:1px solid var(--line);padding:16px 2px;cursor:pointer}.message strong{display:block;margin-bottom:7px}.message small{color:var(--muted);display:block;direction:ltr;text-align:right}.preview{font-size:13px;color:#b8c5d6;margin-top:7px;line-height:1.7}.empty{text-align:center;padding:35px 8px;color:var(--muted);line-height:2}
+#reader{white-space:pre-wrap;overflow-wrap:anywhere;direction:auto;line-height:1.9;background:#0b1422;border-radius:12px;padding:16px;max-height:420px;overflow:auto}
+footer{text-align:center;color:#71839b;font-size:12px;line-height:2;margin:26px 0}a{color:#8eb8ff}
+@media(max-width:600px){main{margin:25px auto}.panel{padding:17px}.brand h1{font-size:25px}.address-row{flex-direction:column;align-items:stretch}.address{width:100%}.address-row button{width:100%}.actions button{flex:1}}
+</style></head>
+<body><main>
+<header class="brand"><div class="mark">ن</div><h1>نور میل</h1><p>یک صندوق موقت، ساده و رایگان</p></header>
+<section class="panel">
+<div class="label">آدرس ایمیل موقت شما</div>
+<div class="address-row"><div id="address" class="address">برای ساخت ایمیل دکمه زیر را بزنید</div><button id="copy" class="secondary" disabled>کپی آدرس</button></div>
+<div class="actions"><button id="new">＋ ساخت ایمیل جدید</button><button id="refresh" class="secondary" disabled>↻ بررسی پیام‌ها</button></div>
+<div id="status" class="status" role="status">برای شروع یک آدرس تازه بسازید.</div>
+</section>
+<section class="panel"><div class="inbox-head"><h2>صندوق ورودی</h2><span id="count" class="count">۰ پیام</span></div><div id="inbox" class="empty">هنوز پیامی دریافت نشده است.</div></section>
+<section id="readerPanel" class="panel" hidden><div class="inbox-head"><h2 id="subject">متن پیام</h2><button id="close" class="secondary">بستن</button></div><p id="from" class="muted"></p><div id="reader"></div></section>
+<footer>این سرویس برای دریافت پیام‌های غیرحساس و کوتاه‌مدت است. برای حساب‌های مهم، بانکی یا اطلاعات خصوصی استفاده نکنید.<br>زیرساخت دریافت ایمیل: <a href="https://mail.tm" target="_blank" rel="noopener">Mail.tm</a> · فقط دریافت پیام</footer>
+</main>
+<script>
+const API='https://api.mail.tm';let mailbox=null,token=null,timer=null;
+const $=id=>document.getElementById(id);
+function status(msg,type=''){ $('status').textContent=msg;$('status').className='status '+type; }
+async function request(path,options={}){const res=await fetch(API+path,{...options,headers:{'Accept':'application/json','Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(options.headers||{})}});if(!res.ok){let msg='خطا در ارتباط با سرویس ایمیل ('+res.status+')';try{const d=await res.json();msg=d['hydra:description']||d.message||msg}catch{}throw new Error(msg)}return res.status===204?null:res.json()}
+function randomName(){return 'noor'+Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join('')}
+function randomPassword(){return Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('')}
+function stopPolling(){if(timer)clearInterval(timer);timer=null}
+async function createMailbox(){const btn=$('new');btn.disabled=true;stopPolling();mailbox=null;token=null;$('address').textContent='در حال ساخت آدرس…';$('copy').disabled=true;$('refresh').disabled=true;$('inbox').className='empty';$('inbox').textContent='در حال آماده‌سازی صندوق…';$('count').textContent='۰ پیام';$('readerPanel').hidden=true;status('در حال دریافت دامنه‌های فعال…');
+try{const data=await request('/domains');const domains=(data['hydra:member']||[]).filter(d=>d.isActive);if(!domains.length)throw new Error('در حال حاضر دامنه فعالی در دسترس نیست. بعداً دوباره تلاش کنید.');let created=false,lastError;
+for(const d of domains.slice(0,5)){const address=randomName()+'@'+d.domain;const password=randomPassword();try{await request('/accounts',{method:'POST',body:JSON.stringify({address,password})});const auth=await request('/token',{method:'POST',body:JSON.stringify({address,password})});mailbox=address;token=auth.token;created=true;break}catch(e){lastError=e}}
+if(!created)throw lastError||new Error('ساخت صندوق انجام نشد.');
+$('address').textContent=mailbox;$('copy').disabled=false;$('refresh').disabled=false;status('صندوق آماده است. برای دریافت پیام، این صفحه را باز نگه دارید.','ok');await loadMessages();timer=setInterval(loadMessages,15000);
+}catch(e){$('address').textContent='ساخت ایمیل ناموفق بود';status(e.message,'error');$('inbox').textContent='لطفاً کمی بعد دوباره تلاش کنید.'}finally{btn.disabled=false}}
+async function loadMessages(){if(!token)return;try{const data=await request('/messages');const messages=data['hydra:member']||[];$('count').textContent=messages.length+' پیام';const box=$('inbox');box.className=messages.length?'':'empty';box.replaceChildren();if(!messages.length){box.textContent='هنوز پیامی دریافت نشده است. صندوق هر ۱۵ ثانیه بررسی می‌شود.';return}
+messages.forEach(m=>{const el=document.createElement('div');el.className='message';const title=document.createElement('strong');title.textContent=m.subject||'(بدون موضوع)';const sender=document.createElement('small');sender.textContent=(m.from?.name?m.from.name+' · ':'')+(m.from?.address||'فرستنده نامشخص')+' | '+new Date(m.createdAt).toLocaleString('fa-IR');const preview=document.createElement('div');preview.className='preview';preview.textContent=m.intro||'برای مشاهده پیام لمس کنید';el.append(title,sender,preview);el.addEventListener('click',()=>openMessage(m.id));box.append(el)})}catch(e){status(e.message,'error')}}
+async function openMessage(id){try{const m=await request('/messages/'+encodeURIComponent(id));$('subject').textContent=m.subject||'(بدون موضوع)';$('from').textContent='فرستنده: '+(m.from?.address||'نامشخص')+' · '+new Date(m.createdAt).toLocaleString('fa-IR');let body=m.text||m.intro||'متن قابل نمایش نیست.';if(Array.isArray(body))body=body.join('\n');$('reader').textContent=body;$('readerPanel').hidden=false;$('readerPanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){status('باز کردن پیام ناموفق بود: '+e.message,'error')}}
+$('new').addEventListener('click',createMailbox);$('refresh').addEventListener('click',loadMessages);$('copy').addEventListener('click',async()=>{if(!mailbox)return;try{await navigator.clipboard.writeText(mailbox);status('آدرس ایمیل کپی شد.','ok')}catch{status('کپی خودکار ممکن نیست؛ آدرس را دستی انتخاب کنید.','error')}});$('close').addEventListener('click',()=>$('readerPanel').hidden=true);
+</script></body></html>
