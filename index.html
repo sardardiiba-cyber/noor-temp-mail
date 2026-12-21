@@ -69,7 +69,7 @@ async function loadMessages(){
   if(!Array.isArray(d.list))throw new Error('نشست صندوق پایان یافته است. یک آدرس تازه بسازید.');
   const messages=d.list;
   if(messages.length){seq=Math.max(seq,...messages.map(m=>Number(m.mail_id)||0))}
-  $('count').textContent=(d.count??messages.length)+' پیام';
+  $('count').textContent=messages.length+' پیام';
   const box=$('inbox');box.replaceChildren();box.className=messages.length?'':'empty';
   if(!messages.length){box.textContent='هنوز پیامی دریافت نشده است. صندوق به‌صورت خودکار بررسی می‌شود.';return}
   messages.forEach(m=>{
