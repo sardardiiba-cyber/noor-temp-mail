@@ -82,7 +82,17 @@ function archiveKey(){return ARCHIVE_PREFIX+(mailbox||'unknown')}
 function saveArchive(){try{localStorage.setItem(archiveKey(),JSON.stringify(archivedMessages))}catch(e){status('فضای ذخیره مرورگر کافی نیست؛ پیام‌ها را دستی نگه دارید.','error')}}
 function loadArchive(){try{const x=JSON.parse(localStorage.getItem(archiveKey())||'[]');archivedMessages=Array.isArray(x)?x:[]}catch{archivedMessages=[]}}
 function saveSession(){try{localStorage.setItem(SESSION_KEY,JSON.stringify({mailbox,sidToken,emailTimestamp,seq}))}catch{}}
-function restoreSession(){try{const x=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');if(x&&x.mailbox&&x.sidToken){mailbox=x.mailbox;sidToken=x.sidToken;emailTimestamp=x.emailTimestamp||0;seq=Number(x.seq)||0;loadArchive();return true}}catch{}return false}
+function restoreSession(){try{
+ let x=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
+ if(!x){try{x=JSON.parse(sessionStorage.getItem('noor_mail_session')||'null')}catch{}}
+ if(x&&x.mailbox&&x.sidToken){
+  mailbox=x.mailbox;sidToken=x.sidToken;emailTimestamp=x.emailTimestamp||0;
+  seq=localStorage.getItem(SESSION_KEY)?(Number(x.seq)||0):0;
+  loadArchive();saveSession();
+  try{sessionStorage.removeItem('noor_mail_session')}catch{}
+  return true;
+ }
+}catch{}return false}
 function clearSession(){try{localStorage.removeItem(SESSION_KEY)}catch{}mailbox=null;sidToken=null;emailTimestamp=0;seq=0;archivedMessages=[];stopPolling()}
 function setAddress(){
  $('address').textContent=mailbox||'برای ساخت ایمیل دکمه زیر را بزنید';
