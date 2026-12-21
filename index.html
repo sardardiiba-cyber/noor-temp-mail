@@ -28,24 +28,72 @@ footer{text-align:center;color:#71839b;font-size:12px;line-height:2;margin:26px 
 </section>
 <section class="panel"><div class="inbox-head"><h2>صندوق ورودی</h2><span id="count" class="count">۰ پیام</span></div><div id="inbox" class="empty">هنوز پیامی دریافت نشده است.</div></section>
 <section id="readerPanel" class="panel" hidden><div class="inbox-head"><h2 id="subject">متن پیام</h2><button id="close" class="secondary">بستن</button></div><p id="from" class="muted"></p><div id="reader"></div></section>
-<footer>این سرویس برای دریافت پیام‌های غیرحساس و کوتاه‌مدت است. برای حساب‌های مهم، بانکی یا اطلاعات خصوصی استفاده نکنید.<br>زیرساخت دریافت ایمیل: <a href="https://mail.tm" target="_blank" rel="noopener">Mail.tm</a> · فقط دریافت پیام</footer>
+<footer>این سرویس برای دریافت پیام‌های غیرحساس و کوتاه‌مدت است. برای حساب‌های مهم، بانکی یا اطلاعات خصوصی استفاده نکنید.<br>زیرساخت دریافت ایمیل: <a href="https://www.guerrillamail.com/" target="_blank" rel="noopener">Guerrilla Mail</a> · آدرس‌ها موقت هستند</footer>
 </main>
 <script>
-const API='https://api.mail.tm';let mailbox=null,token=null,timer=null;
+const API='https://api.guerrillamail.com/ajax.php';
+let mailbox=null,sidToken=null,timer=null,seq=0,emailTimestamp=0;
 const $=id=>document.getElementById(id);
 function status(msg,type=''){ $('status').textContent=msg;$('status').className='status '+type; }
-async function request(path,options={}){const res=await fetch(API+path,{...options,headers:{'Accept':'application/json','Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(options.headers||{})}});if(!res.ok){let msg='خطا در ارتباط با سرویس ایمیل ('+res.status+')';try{const d=await res.json();msg=d['hydra:description']||d.message||msg}catch{}throw new Error(msg)}return res.status===204?null:res.json()}
-function randomName(){return 'noor'+Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join('')}
-function randomPassword(){return Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('')}
+async function api(params){
+  const q=new URLSearchParams(params);
+  const res=await fetch(API+'?'+q.toString(),{method:'GET',headers:{Accept:'application/json'}});
+  if(!res.ok) throw new Error('سرویس ایمیل پاسخ نداد ('+res.status+').');
+  const data=await res.json();
+  if(data.error) throw new Error(typeof data.error==='string'?data.error:'نشست ایمیل معتبر نیست.');
+  return data;
+}
 function stopPolling(){if(timer)clearInterval(timer);timer=null}
-async function createMailbox(){const btn=$('new');btn.disabled=true;stopPolling();mailbox=null;token=null;$('address').textContent='در حال ساخت آدرس…';$('copy').disabled=true;$('refresh').disabled=true;$('inbox').className='empty';$('inbox').textContent='در حال آماده‌سازی صندوق…';$('count').textContent='۰ پیام';$('readerPanel').hidden=true;status('در حال دریافت دامنه‌های فعال…');
-try{const data=await request('/domains');const domains=(data['hydra:member']||[]).filter(d=>d.isActive);if(!domains.length)throw new Error('در حال حاضر دامنه فعالی در دسترس نیست. بعداً دوباره تلاش کنید.');let created=false,lastError;
-for(const d of domains.slice(0,5)){const address=randomName()+'@'+d.domain;const password=randomPassword();try{await request('/accounts',{method:'POST',body:JSON.stringify({address,password})});const auth=await request('/token',{method:'POST',body:JSON.stringify({address,password})});mailbox=address;token=auth.token;created=true;break}catch(e){lastError=e}}
-if(!created)throw lastError||new Error('ساخت صندوق انجام نشد.');
-$('address').textContent=mailbox;$('copy').disabled=false;$('refresh').disabled=false;status('صندوق آماده است. برای دریافت پیام، این صفحه را باز نگه دارید.','ok');await loadMessages();timer=setInterval(loadMessages,15000);
-}catch(e){$('address').textContent='ساخت ایمیل ناموفق بود';status(e.message,'error');$('inbox').textContent='لطفاً کمی بعد دوباره تلاش کنید.'}finally{btn.disabled=false}}
-async function loadMessages(){if(!token)return;try{const data=await request('/messages');const messages=data['hydra:member']||[];$('count').textContent=messages.length+' پیام';const box=$('inbox');box.className=messages.length?'':'empty';box.replaceChildren();if(!messages.length){box.textContent='هنوز پیامی دریافت نشده است. صندوق هر ۱۵ ثانیه بررسی می‌شود.';return}
-messages.forEach(m=>{const el=document.createElement('div');el.className='message';const title=document.createElement('strong');title.textContent=m.subject||'(بدون موضوع)';const sender=document.createElement('small');sender.textContent=(m.from?.name?m.from.name+' · ':'')+(m.from?.address||'فرستنده نامشخص')+' | '+new Date(m.createdAt).toLocaleString('fa-IR');const preview=document.createElement('div');preview.className='preview';preview.textContent=m.intro||'برای مشاهده پیام لمس کنید';el.append(title,sender,preview);el.addEventListener('click',()=>openMessage(m.id));box.append(el)})}catch(e){status(e.message,'error')}}
-async function openMessage(id){try{const m=await request('/messages/'+encodeURIComponent(id));$('subject').textContent=m.subject||'(بدون موضوع)';$('from').textContent='فرستنده: '+(m.from?.address||'نامشخص')+' · '+new Date(m.createdAt).toLocaleString('fa-IR');let body=m.text||m.intro||'متن قابل نمایش نیست.';if(Array.isArray(body))body=body.join('\n');$('reader').textContent=body;$('readerPanel').hidden=false;$('readerPanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){status('باز کردن پیام ناموفق بود: '+e.message,'error')}}
-$('new').addEventListener('click',createMailbox);$('refresh').addEventListener('click',loadMessages);$('copy').addEventListener('click',async()=>{if(!mailbox)return;try{await navigator.clipboard.writeText(mailbox);status('آدرس ایمیل کپی شد.','ok')}catch{status('کپی خودکار ممکن نیست؛ آدرس را دستی انتخاب کنید.','error')}});$('close').addEventListener('click',()=>$('readerPanel').hidden=true);
+function resetInbox(){ $('inbox').className='empty';$('inbox').textContent='در حال آماده‌سازی صندوق…';$('count').textContent='۰ پیام';$('readerPanel').hidden=true;seq=0; }
+function saveSession(){try{sessionStorage.setItem('noor_mail_session',JSON.stringify({mailbox,sidToken,emailTimestamp}))}catch{}}
+function restoreSession(){try{const x=JSON.parse(sessionStorage.getItem('noor_mail_session')||'null');if(x&&x.mailbox&&x.sidToken){mailbox=x.mailbox;sidToken=x.sidToken;emailTimestamp=x.emailTimestamp||0;return true}}catch{}return false}
+function clearSession(){try{sessionStorage.removeItem('noor_mail_session')}catch{}mailbox=null;sidToken=null;emailTimestamp=0;stopPolling()}
+function setAddress(){ $('address').textContent=mailbox||'برای ساخت ایمیل دکمه زیر را بزنید';$('copy').disabled=!mailbox;$('refresh').disabled=!sidToken; }
+function expired(){return emailTimestamp>0 && Date.now()/1000-emailTimestamp>3600}
+async function createMailbox(){
+ const btn=$('new');btn.disabled=true;stopPolling();clearSession();setAddress();resetInbox();status('در حال ساخت آدرس ایمیل…');
+ try{
+  const d=await api({f:'get_email_address',lang:'en'});
+  if(!d.email_addr||!d.sid_token)throw new Error('سرویس آدرس ایمیل معتبر برنگرداند.');
+  mailbox=d.email_addr;sidToken=d.sid_token;emailTimestamp=Number(d.email_timestamp)||Math.floor(Date.now()/1000);saveSession();setAddress();
+  status('آدرس ساخته شد. صندوق هر ۳۰ ثانیه بررسی می‌شود.','ok');await loadMessages();timer=setInterval(loadMessages,30000);
+ }catch(e){clearSession();setAddress();status(e.message||'ساخت ایمیل ناموفق بود.','error');$('inbox').textContent='لطفاً دوباره تلاش کنید.'}
+ finally{btn.disabled=false}
+}
+function safeText(value){const box=document.createElement('div');box.innerHTML=String(value||'');return box.textContent||box.innerText||''}
+async function loadMessages(){
+ if(!sidToken)return;
+ if(expired()){stopPolling();status('زمان اعتبار این آدرس به پایان رسیده است. یک ایمیل جدید بسازید.','error');return}
+ try{
+  const d=await api({f:'check_email',sid_token:sidToken,seq:String(seq)});
+  if(!Array.isArray(d.list))throw new Error('نشست صندوق پایان یافته است. یک آدرس تازه بسازید.');
+  const messages=d.list;
+  if(messages.length){seq=Math.max(seq,...messages.map(m=>Number(m.mail_id)||0))}
+  $('count').textContent=(d.count??messages.length)+' پیام';
+  const box=$('inbox');box.replaceChildren();box.className=messages.length?'':'empty';
+  if(!messages.length){box.textContent='هنوز پیامی دریافت نشده است. صندوق به‌صورت خودکار بررسی می‌شود.';return}
+  messages.forEach(m=>{
+   const el=document.createElement('div');el.className='message';
+   const title=document.createElement('strong');title.textContent=safeText(m.mail_subject)||'(بدون موضوع)';
+   const sender=document.createElement('small');sender.textContent=(m.mail_from||'فرستنده نامشخص')+' | '+(m.mail_date||'');
+   const preview=document.createElement('div');preview.className='preview';preview.textContent=safeText(m.mail_excerpt)||'برای مشاهده پیام لمس کنید';
+   el.append(title,sender,preview);el.addEventListener('click',()=>openMessage(m.mail_id));box.append(el);
+  });
+  status('آخرین بررسی صندوق: '+new Date().toLocaleTimeString('fa-IR'),'ok');
+ }catch(e){status(e.message||'بررسی پیام‌ها ناموفق بود.','error')}
+}
+async function openMessage(id){
+ try{
+  const m=await api({f:'fetch_email',sid_token:sidToken,email_id:String(id)});
+  $('subject').textContent=safeText(m.mail_subject)||'(بدون موضوع)';
+  $('from').textContent='فرستنده: '+(m.mail_from||'نامشخص')+' · '+(m.mail_date||'');
+  $('reader').textContent=safeText(m.mail_body||m.mail_excerpt||'متن قابل نمایش نیست.');
+  $('readerPanel').hidden=false;$('readerPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){status('باز کردن پیام ناموفق بود: '+e.message,'error')}
+}
+$('new').addEventListener('click',createMailbox);
+$('refresh').addEventListener('click',loadMessages);
+$('copy').addEventListener('click',async()=>{if(!mailbox)return;try{await navigator.clipboard.writeText(mailbox);status('آدرس ایمیل کپی شد.','ok')}catch{status('کپی خودکار ممکن نیست؛ آدرس را دستی انتخاب کنید.','error')}});
+$('close').addEventListener('click',()=>$('readerPanel').hidden=true);
+if(restoreSession()){setAddress();resetInbox();status('در حال بازیابی صندوق قبلی…');loadMessages().then(()=>{if(sidToken&&!expired())timer=setInterval(loadMessages,30000)})}
 </script></body></html>
