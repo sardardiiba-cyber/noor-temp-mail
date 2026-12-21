@@ -12,6 +12,16 @@ main{width:min(920px,92%);margin:42px auto}.brand{text-align:center;margin-botto
 .address-row{display:flex;gap:10px;align-items:center}.address{direction:ltr;text-align:left;overflow-wrap:anywhere;flex:1;background:#0b1422;border:1px solid #30445e;border-radius:12px;padding:15px;font-size:16px;color:#fff;min-height:52px}
 button{border:0;border-radius:11px;padding:13px 17px;font:inherit;font-weight:bold;cursor:pointer;background:var(--gold);color:#182131}button.secondary{background:#263850;color:#e7edf7;border:1px solid #3b506c}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .status{font-size:13px;color:var(--muted);margin-top:12px;min-height:22px}.status.error{color:#ff9e9e}.status.ok{color:#9fe0b4}
+.token-box{margin-top:18px;padding:15px;border:1px solid rgba(173,205,255,.2);border-radius:14px;background:rgba(255,255,255,.035)}
+.token-row{display:flex;gap:8px;align-items:stretch}
+.token-value{direction:ltr;text-align:left;overflow-wrap:anywhere;flex:1;min-width:0;background:#0b1422;border:1px solid #30445e;border-radius:10px;padding:12px;color:#e8c77b;font-size:12px}
+.token-box input{width:100%;padding:13px;border-radius:10px;border:1px solid #30445e;background:#0b1422;color:#fff;font:inherit;direction:ltr;text-align:left}
+.token-box .muted{font-size:12px;margin-bottom:0}
+.message{position:relative}
+.message .read-tag{display:inline-block;margin-right:8px;color:#9fe0b4;font-size:11px}
+.message .message-actions{display:flex;gap:8px;margin-top:8px}
+.message .message-actions button{font-size:12px;padding:7px 10px}
+@media(max-width:600px){.token-row{flex-direction:column}.token-row button{width:100%}}
 .inbox-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.inbox-head h2{font-size:18px;margin:0}.count{color:var(--gold);font-size:13px}
 .message{border-top:1px solid var(--line);padding:16px 2px;cursor:pointer}.message strong{display:block;margin-bottom:7px}.message small{color:var(--muted);display:block;direction:ltr;text-align:right}.preview{font-size:13px;color:#b8c5d6;margin-top:7px;line-height:1.7}.empty{text-align:center;padding:35px 8px;color:var(--muted);line-height:2}
 #reader{white-space:pre-wrap;overflow-wrap:anywhere;direction:auto;line-height:1.9;background:#0b1422;border-radius:12px;padding:16px;max-height:420px;overflow:auto}
@@ -37,6 +47,14 @@ footer{text-align:center;color:#71839b;font-size:12px;line-height:2;margin:26px 
 <div class="label">آدرس ایمیل موقت شما</div>
 <div class="address-row"><div id="address" class="address">برای ساخت ایمیل دکمه زیر را بزنید</div><button id="copy" class="secondary" disabled>کپی آدرس</button></div>
 <div class="actions"><button id="new">＋ ساخت ایمیل جدید</button><button id="refresh" class="secondary" disabled>↻ بررسی پیام‌ها</button></div>
+<div class="token-box">
+ <div class="label">توکن بازیابی صندوق (محرمانه نگه دارید)</div>
+ <div class="token-row"><div id="tokenDisplay" class="token-value">پس از ساخت ایمیل نمایش داده می‌شود</div><button id="copyToken" class="secondary" disabled>کپی توکن</button></div>
+ <div class="label" style="margin-top:14px">بازیابی صندوق با توکن</div>
+ <input id="tokenInput" type="text" inputmode="text" autocomplete="off" placeholder="توکن قبلی را اینجا وارد کنید" />
+ <button id="restoreToken" class="secondary" style="width:100%;margin-top:8px">بازیابی ایمیل قبلی</button>
+ <p class="muted">توکن را در اختیار دیگران نگذارید. ذخیره خودکار فقط روی همین مرورگر انجام می‌شود.</p>
+</div>
 <div id="status" class="status" role="status">برای شروع یک آدرس تازه بسازید.</div>
 </section>
 <section class="panel"><div class="inbox-head"><h2>صندوق ورودی</h2><span id="count" class="count">۰ پیام</span></div><div id="inbox" class="empty">هنوز پیامی دریافت نشده است.</div></section>
@@ -46,33 +64,72 @@ footer{text-align:center;color:#71839b;font-size:12px;line-height:2;margin:26px 
 <script>
 const API='https://api.guerrillamail.com/ajax.php';
 let mailbox=null,sidToken=null,timer=null,seq=0,emailTimestamp=0;
+const ARCHIVE_PREFIX='noor_mail_archive_v1:';
+const SESSION_KEY='noor_mail_session_v2';
+let archivedMessages=[];
 const $=id=>document.getElementById(id);
 function status(msg,type=''){ $('status').textContent=msg;$('status').className='status '+type; }
 async function api(params){
-  const q=new URLSearchParams(params);
-  const res=await fetch(API+'?'+q.toString(),{method:'GET',headers:{Accept:'application/json'}});
-  if(!res.ok) throw new Error('سرویس ایمیل پاسخ نداد ('+res.status+').');
-  const data=await res.json();
-  if(data.error) throw new Error(typeof data.error==='string'?data.error:'نشست ایمیل معتبر نیست.');
-  return data;
+ const q=new URLSearchParams(params);
+ const res=await fetch(API+'?'+q.toString(),{method:'GET',headers:{Accept:'application/json'}});
+ if(!res.ok)throw new Error('سرویس ایمیل پاسخ نداد ('+res.status+').');
+ const data=await res.json();
+ if(data.error)throw new Error(typeof data.error==='string'?data.error:'نشست ایمیل معتبر نیست.');
+ return data;
 }
 function stopPolling(){if(timer)clearInterval(timer);timer=null}
-function resetInbox(){ $('inbox').className='empty';$('inbox').textContent='در حال آماده‌سازی صندوق…';$('count').textContent='۰ پیام';$('readerPanel').hidden=true;seq=0; }
-function saveSession(){try{sessionStorage.setItem('noor_mail_session',JSON.stringify({mailbox,sidToken,emailTimestamp}))}catch{}}
-function restoreSession(){try{const x=JSON.parse(sessionStorage.getItem('noor_mail_session')||'null');if(x&&x.mailbox&&x.sidToken){mailbox=x.mailbox;sidToken=x.sidToken;emailTimestamp=x.emailTimestamp||0;return true}}catch{}return false}
-function clearSession(){try{sessionStorage.removeItem('noor_mail_session')}catch{}mailbox=null;sidToken=null;emailTimestamp=0;stopPolling()}
-function setAddress(){ $('address').textContent=mailbox||'برای ساخت ایمیل دکمه زیر را بزنید';$('copy').disabled=!mailbox;$('refresh').disabled=!sidToken; }
-function expired(){return emailTimestamp>0 && Date.now()/1000-emailTimestamp>3600}
+function archiveKey(){return ARCHIVE_PREFIX+(mailbox||'unknown')}
+function saveArchive(){try{localStorage.setItem(archiveKey(),JSON.stringify(archivedMessages))}catch(e){status('فضای ذخیره مرورگر کافی نیست؛ پیام‌ها را دستی نگه دارید.','error')}}
+function loadArchive(){try{const x=JSON.parse(localStorage.getItem(archiveKey())||'[]');archivedMessages=Array.isArray(x)?x:[]}catch{archivedMessages=[]}}
+function saveSession(){try{localStorage.setItem(SESSION_KEY,JSON.stringify({mailbox,sidToken,emailTimestamp,seq}))}catch{}}
+function restoreSession(){try{const x=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');if(x&&x.mailbox&&x.sidToken){mailbox=x.mailbox;sidToken=x.sidToken;emailTimestamp=x.emailTimestamp||0;seq=Number(x.seq)||0;loadArchive();return true}}catch{}return false}
+function clearSession(){try{localStorage.removeItem(SESSION_KEY)}catch{}mailbox=null;sidToken=null;emailTimestamp=0;seq=0;archivedMessages=[];stopPolling()}
+function setAddress(){
+ $('address').textContent=mailbox||'برای ساخت ایمیل دکمه زیر را بزنید';
+ $('copy').disabled=!mailbox;$('refresh').disabled=!sidToken;
+ $('tokenDisplay').textContent=sidToken||'توکنی وجود ندارد';
+ $('copyToken').disabled=!sidToken;
+}
+function expired(){return emailTimestamp>0&&Date.now()/1000-emailTimestamp>3600}
+function renderInbox(){
+ const box=$('inbox');box.replaceChildren();$('count').textContent=archivedMessages.length+' پیام';
+ if(!archivedMessages.length){box.className='empty';box.textContent='هنوز پیامی دریافت نشده است. صندوق به‌صورت خودکار بررسی می‌شود.';return}
+ box.className='';
+ archivedMessages.sort((a,b)=>(Number(b.mail_timestamp)||0)-(Number(a.mail_timestamp)||0));
+ archivedMessages.forEach(m=>{
+  const el=document.createElement('div');el.className='message';
+  const title=document.createElement('strong');title.textContent=safeText(m.mail_subject)||'(بدون موضوع)';
+  const sender=document.createElement('small');sender.textContent=(m.mail_from||'فرستنده نامشخص')+' | '+(m.mail_date||'');
+  const preview=document.createElement('div');preview.className='preview';preview.textContent=safeText(m.mail_excerpt)||(m.mail_body?'متن پیام ذخیره شده است.':'برای مشاهده پیام لمس کنید');
+  const tag=document.createElement('span');tag.className='read-tag';tag.textContent=m.mail_body?'ذخیره‌شده':'';
+  title.append(tag);el.append(title,sender,preview);
+  el.addEventListener('click',()=>openMessage(m.mail_id));box.append(el);
+ });
+}
 async function createMailbox(){
- const btn=$('new');btn.disabled=true;stopPolling();clearSession();setAddress();resetInbox();status('در حال ساخت آدرس ایمیل…');
+ const btn=$('new');btn.disabled=true;stopPolling();clearSession();setAddress();archivedMessages=[];renderInbox();status('در حال ساخت آدرس ایمیل…');
  try{
   const d=await api({f:'get_email_address',lang:'en'});
-  if(!d.email_addr||!d.sid_token)throw new Error('سرویس آدرس ایمیل معتبر برنگرداند.');
-  mailbox=d.email_addr;sidToken=d.sid_token;emailTimestamp=Number(d.email_timestamp)||Math.floor(Date.now()/1000);saveSession();setAddress();
-  status('آدرس ساخته شد. صندوق هر ۳۰ ثانیه بررسی می‌شود.','ok');await loadMessages();timer=setInterval(loadMessages,30000);
- }catch(e){clearSession();setAddress();status(e.message||'ساخت ایمیل ناموفق بود.','error');$('inbox').textContent='لطفاً دوباره تلاش کنید.'}
+  if(!d.email_addr||!d.sid_token)throw new Error('سرویس آدرس یا توکن معتبر برنگرداند.');
+  mailbox=d.email_addr;sidToken=d.sid_token;emailTimestamp=Number(d.email_timestamp)||Math.floor(Date.now()/1000);seq=0;archivedMessages=[];saveSession();saveArchive();setAddress();
+  status('آدرس و توکن بازیابی ساخته شد. پیام‌ها روی همین مرورگر ذخیره می‌شوند.','ok');await loadMessages();timer=setInterval(loadMessages,30000);
+ }catch(e){clearSession();setAddress();status(e.message||'ساخت ایمیل ناموفق بود.','error')}
  finally{btn.disabled=false}
 }
+async function restoreWithToken(){
+ const token=$('tokenInput').value.trim();if(!token){status('ابتدا توکن بازیابی را وارد کنید.','error');return}
+ const btn=$('restoreToken');btn.disabled=true;stopPolling();status('در حال بازیابی صندوق با توکن…');
+ try{
+  const d=await api({f:'check_email',sid_token:token,seq:'0'});
+  if(!Array.isArray(d.list)||!d.email)throw new Error('این توکن معتبر نیست یا سرویس نتوانست صندوق را بازیابی کند.');
+  mailbox=d.email;sidToken=token;emailTimestamp=Number(d.ts)||Math.floor(Date.now()/1000);seq=0;
+  try{const saved=JSON.parse(localStorage.getItem(ARCHIVE_PREFIX+mailbox)||'[]');archivedMessages=Array.isArray(saved)?saved:[]}catch{archivedMessages=[]}
+  saveSession();setAddress();await loadMessages();timer=setInterval(loadMessages,30000);
+  status('صندوق قبلی بازیابی شد.','ok');
+ }catch(e){status(e.message||'بازیابی صندوق ناموفق بود.','error')}
+ finally{btn.disabled=false}
+}
+
 function safeText(value){const box=document.createElement('div');box.innerHTML=String(value||'');return box.textContent||box.innerText||''}
 function renderEmailBody(value){
  const reader=$('reader');reader.replaceChildren();
@@ -125,37 +182,40 @@ function renderEmailBody(value){
 }
 async function loadMessages(){
  if(!sidToken)return;
- if(expired()){stopPolling();status('زمان اعتبار این آدرس به پایان رسیده است. یک ایمیل جدید بسازید.','error');return}
+ if(expired()){stopPolling();status('زمان اعتبار آدرس در سرویس اصلی پایان یافته است؛ پیام‌های ذخیره‌شده روی این مرورگر باقی می‌مانند.','error');renderInbox();return}
  try{
   const d=await api({f:'check_email',sid_token:sidToken,seq:String(seq)});
-  if(!Array.isArray(d.list))throw new Error('نشست صندوق پایان یافته است. یک آدرس تازه بسازید.');
-  const messages=d.list;
-  if(messages.length){seq=Math.max(seq,...messages.map(m=>Number(m.mail_id)||0))}
-  $('count').textContent=messages.length+' پیام';
-  const box=$('inbox');box.replaceChildren();box.className=messages.length?'':'empty';
-  if(!messages.length){box.textContent='هنوز پیامی دریافت نشده است. صندوق به‌صورت خودکار بررسی می‌شود.';return}
-  messages.forEach(m=>{
-   const el=document.createElement('div');el.className='message';
-   const title=document.createElement('strong');title.textContent=safeText(m.mail_subject)||'(بدون موضوع)';
-   const sender=document.createElement('small');sender.textContent=(m.mail_from||'فرستنده نامشخص')+' | '+(m.mail_date||'');
-   const preview=document.createElement('div');preview.className='preview';preview.textContent=safeText(m.mail_excerpt)||'برای مشاهده پیام لمس کنید';
-   el.append(title,sender,preview);el.addEventListener('click',()=>openMessage(m.mail_id));box.append(el);
-  });
-  status('آخرین بررسی صندوق: '+new Date().toLocaleTimeString('fa-IR'),'ok');
- }catch(e){status(e.message||'بررسی پیام‌ها ناموفق بود.','error')}
+  if(!Array.isArray(d.list))throw new Error('نشست صندوق پایان یافته است. توکن را دوباره وارد کنید.');
+  const byId=new Map(archivedMessages.map(m=>[String(m.mail_id),m]));
+  for(const m of d.list){const id=String(m.mail_id);const prior=byId.get(id)||{};byId.set(id,{...prior,...m,mail_body:prior.mail_body||''})}
+  archivedMessages=Array.from(byId.values());
+  if(d.list.length)seq=Math.max(seq,...d.list.map(m=>Number(m.mail_id)||0));
+  saveArchive();saveSession();renderInbox();
+  status('آخرین بررسی صندوق: '+new Date().toLocaleTimeString('fa-IR')+' · پیام‌ها در این مرورگر نگهداری می‌شوند.','ok');
+ }catch(e){renderInbox();status(e.message||'بررسی پیام‌ها ناموفق بود.','error')}
 }
 async function openMessage(id){
+ const cached=archivedMessages.find(x=>String(x.mail_id)===String(id));
  try{
-  const m=await api({f:'fetch_email',sid_token:sidToken,email_id:String(id)});
+  let m=cached||{};
+  if(!m.mail_body&&sidToken){
+   const fresh=await api({f:'fetch_email',sid_token:sidToken,email_id:String(id)});
+   m={...m,...fresh,mail_body:fresh.mail_body||fresh.mail_excerpt||''};
+   const index=archivedMessages.findIndex(x=>String(x.mail_id)===String(id));
+   if(index>=0)archivedMessages[index]={...archivedMessages[index],...m};else archivedMessages.push(m);
+   saveArchive();renderInbox();
+  }
   $('subject').textContent=safeText(m.mail_subject)||'(بدون موضوع)';
   $('from').textContent='فرستنده: '+(m.mail_from||'نامشخص')+' · '+(m.mail_date||'');
-  renderEmailBody(m.mail_body||m.mail_excerpt||'متن قابل نمایش نیست.');
+  renderEmailBody(m.mail_body||m.mail_excerpt||'متن پیام در حافظه محلی موجود نیست؛ اگر آدرس هنوز معتبر است دوباره بررسی کنید.');
   $('readerPanel').hidden=false;$('readerPanel').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){status('باز کردن پیام ناموفق بود: '+e.message,'error')}
 }
 $('new').addEventListener('click',createMailbox);
 $('refresh').addEventListener('click',loadMessages);
+$('restoreToken').addEventListener('click',restoreWithToken);
 $('copy').addEventListener('click',async()=>{if(!mailbox)return;try{await navigator.clipboard.writeText(mailbox);status('آدرس ایمیل کپی شد.','ok')}catch{status('کپی خودکار ممکن نیست؛ آدرس را دستی انتخاب کنید.','error')}});
+$('copyToken').addEventListener('click',async()=>{if(!sidToken)return;try{await navigator.clipboard.writeText(sidToken);status('توکن بازیابی کپی شد؛ آن را محرمانه نگه دارید.','ok')}catch{status('کپی خودکار ممکن نیست؛ توکن را دستی انتخاب کنید.','error')}});
 $('close').addEventListener('click',()=>$('readerPanel').hidden=true);
-if(restoreSession()){setAddress();resetInbox();status('در حال بازیابی صندوق قبلی…');loadMessages().then(()=>{if(sidToken&&!expired())timer=setInterval(loadMessages,30000)})}
+if(restoreSession()){setAddress();renderInbox();status('در حال بازیابی صندوق ذخیره‌شده…');loadMessages().then(()=>{if(sidToken&&!expired())timer=setInterval(loadMessages,30000)})}else{setAddress();renderInbox()}
 </script></body></html>
