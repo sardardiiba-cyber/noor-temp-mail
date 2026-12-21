@@ -61,6 +61,32 @@ async function createMailbox(){
  finally{btn.disabled=false}
 }
 function safeText(value){const box=document.createElement('div');box.innerHTML=String(value||'');return box.textContent||box.innerText||''}
+function renderEmailBody(value){
+ const reader=$('reader');reader.replaceChildren();
+ const raw=String(value||'');
+ if(!raw){reader.textContent='متن قابل نمایش نیست.';return}
+ const parsed=new DOMParser().parseFromString(raw,'text/html');
+ const allowed=new Set(['P','BR','DIV','SPAN','B','STRONG','I','EM','U','UL','OL','LI','BLOCKQUOTE','PRE','CODE','HR','H1','H2','H3','H4','TABLE','THEAD','TBODY','TR','TH','TD']);
+ function copyNode(source,parent){
+  if(source.nodeType===Node.TEXT_NODE){parent.appendChild(document.createTextNode(source.nodeValue||''));return}
+  if(source.nodeType!==Node.ELEMENT_NODE)return;
+  if(source.tagName==='A'){
+   const href=source.getAttribute('href')||'';
+   let url;try{url=new URL(href,location.href)}catch{}
+   if(url&&(url.protocol==='http:'||url.protocol==='https:')){
+    const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer nofollow';a.textContent=source.textContent||url.href;
+    a.style.color='#8eb8ff';a.style.textDecoration='underline';a.style.cursor='pointer';parent.appendChild(a);return;
+   }
+   source.childNodes.forEach(n=>copyNode(n,parent));return;
+  }
+  if(!allowed.has(source.tagName)){source.childNodes.forEach(n=>copyNode(n,parent));return}
+  const el=document.createElement(source.tagName.toLowerCase());
+  if(source.tagName==='TH'||source.tagName==='TD'){el.style.padding='6px';el.style.border='1px solid #40516a'}
+  source.childNodes.forEach(n=>copyNode(n,el));parent.appendChild(el);
+ }
+ parsed.body.childNodes.forEach(n=>copyNode(n,reader));
+ if(!reader.childNodes.length)reader.textContent=safeText(raw);
+}
 async function loadMessages(){
  if(!sidToken)return;
  if(expired()){stopPolling();status('زمان اعتبار این آدرس به پایان رسیده است. یک ایمیل جدید بسازید.','error');return}
@@ -87,7 +113,7 @@ async function openMessage(id){
   const m=await api({f:'fetch_email',sid_token:sidToken,email_id:String(id)});
   $('subject').textContent=safeText(m.mail_subject)||'(بدون موضوع)';
   $('from').textContent='فرستنده: '+(m.mail_from||'نامشخص')+' · '+(m.mail_date||'');
-  $('reader').textContent=safeText(m.mail_body||m.mail_excerpt||'متن قابل نمایش نیست.');
+  renderEmailBody(m.mail_body||m.mail_excerpt||'متن قابل نمایش نیست.');
   $('readerPanel').hidden=false;$('readerPanel').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){status('باز کردن پیام ناموفق بود: '+e.message,'error')}
 }
