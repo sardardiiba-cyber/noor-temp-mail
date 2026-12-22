@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
 <title>نور میل | ایمیل موقت</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--line:#26364d;--muted:#9aabc2;--gold:#e8c77b;--text:#f4f6fb}
@@ -42,7 +45,7 @@ footer{text-align:center;color:#71839b;font-size:12px;line-height:2;margin:26px 
 @media(max-width:600px){main{margin:25px auto}.panel{padding:17px}.brand h1{font-size:25px}.address-row{flex-direction:column;align-items:stretch}.address{width:100%}.address-row button{width:100%}.actions button{flex:1}}
 </style></head>
 <body><main>
-<header class="brand"><div class="mark">ن</div><h1>نور میل</h1><p>یک صندوق موقت، ساده و رایگان</p></header>
+<header class="brand"><div class="mark">ن</div><h1>نور میل</h1><p>یک صندوق موقت، ساده و رایگان</p><button id="installApp" class="secondary" type="button">⬇ نصب نور میل روی گوشی</button><p id="installHint" class="muted" style="font-size:12px;margin-top:8px">می‌توانید آن را به صفحه اصلی گوشی اضافه کنید.</p></header>
 <section class="panel">
 <div class="label">آدرس ایمیل موقت شما</div>
 <div class="address-row"><div id="address" class="address">برای ساخت ایمیل دکمه زیر را بزنید</div><button id="copy" class="secondary" disabled>کپی آدرس</button></div>
@@ -228,4 +231,10 @@ $('copy').addEventListener('click',async()=>{if(!mailbox)return;try{await naviga
 $('copyToken').addEventListener('click',async()=>{if(!sidToken)return;try{await navigator.clipboard.writeText(sidToken);status('توکن بازیابی کپی شد؛ آن را محرمانه نگه دارید.','ok')}catch{status('کپی خودکار ممکن نیست؛ توکن را دستی انتخاب کنید.','error')}});
 $('close').addEventListener('click',()=>$('readerPanel').hidden=true);
 if(restoreSession()){setAddress();renderInbox();status('در حال بازیابی صندوق ذخیره‌شده…');loadMessages().then(()=>{if(sidToken&&!expired())timer=setInterval(loadMessages,30000)})}else{setAddress();renderInbox()}
+let installPrompt=null;
+const installButton=$('installApp');
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installButton.hidden=false;$('installHint').textContent='آماده نصب است؛ دکمه نصب را لمس کنید.'});
+window.addEventListener('appinstalled',()=>{installPrompt=null;installButton.hidden=true;$('installHint').textContent='نور میل با موفقیت به گوشی اضافه شد.'});
+installButton.addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;installPrompt=null;$('installHint').textContent=choice.outcome==='accepted'?'در حال نصب نور میل…':'نصب انجام نشد؛ هر زمان خواستید دوباره امتحان کنید.'}else{$('installHint').textContent='در Chrome: منوی سه‌نقطه را باز کنید و «Install app» یا «Add to Home screen» را بزنید. در آیفون: Share و سپس Add to Home Screen را انتخاب کنید.'}});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{$('installHint').textContent='برای نصب، صفحه را یک‌بار تازه‌سازی کنید.'}))}
 </script></body></html>
