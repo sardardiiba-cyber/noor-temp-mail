@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#101827"/>
+<rect x="34" y="34" width="444" height="444" rx="92" fill="#172438" stroke="#e8c77b" stroke-width="8"/>
+<path d="M104 174h304v164H104z" fill="none" stroke="#e8c77b" stroke-width="18" stroke-linejoin="round"/>
+<path d="m110 185 146 112 146-112" fill="none" stroke="#e8c77b" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="256" y="430" text-anchor="middle" font-family="Tahoma,Arial,sans-serif" font-size="54" font-weight="bold" fill="#f4f6fb">نور میل</text>
+</svg>
