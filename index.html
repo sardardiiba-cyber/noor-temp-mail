@@ -334,7 +334,8 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
  $p('providerReload').addEventListener('click',()=>{if(currentProviderUrl){$p('providerFrame').src='about:blank';setTimeout(()=>$p('providerFrame').src=currentProviderUrl,50)}});
  $p('providerExternal').addEventListener('click',()=>{if(currentProviderUrl)window.open(currentProviderUrl,'_blank','noopener,noreferrer')});
  document.querySelectorAll('[data-provider-url]').forEach(b=>b.addEventListener('click',()=>openProvider(b.dataset.providerUrl,b.dataset.providerName)));
-\n renderProviders();
+
+ renderProviders();
 })();
 </script>
 </body></html>
