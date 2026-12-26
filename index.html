@@ -54,6 +54,16 @@ footer{text-align:center;color:#71839b;font-size:12px;line-height:2;margin:26px 
 .provider-card button,.provider-card a{display:block;text-align:center;text-decoration:none}.provider-card a{background:#263850;color:#e7edf7;border:1px solid #3b506c;border-radius:11px;padding:11px;font-size:13px;font-weight:bold}
 .provider-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.provider-tools input{min-width:0;flex:1;background:#0b1422;border:1px solid #30445e;border-radius:10px;padding:12px;color:#fff;font:inherit;direction:ltr}
 .provider-list{margin-top:12px}.provider-mail{padding:12px 4px;border-top:1px solid var(--line);cursor:pointer}.provider-mail strong{display:block}.provider-mail small{display:block;color:var(--muted);margin-top:5px}.provider-reader{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;background:#0b1422;border-radius:12px;padding:14px;margin-top:10px;max-height:360px;overflow:auto;direction:auto}
+
+#providerBrowser{padding:0;overflow:hidden}
+.browser-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line);background:#101b2c}
+.browser-title{font-weight:bold;flex:1;min-width:120px}
+.browser-address{font-size:11px;color:var(--muted);direction:ltr;overflow-wrap:anywhere;width:100%}
+.browser-frame-wrap{position:relative;background:#fff;min-height:62vh}
+#providerFrame{display:block;width:100%;height:68vh;min-height:480px;border:0;background:#fff}
+.browser-note{padding:12px 16px;margin:0;color:var(--muted);font-size:12px;line-height:1.8;background:#101b2c}
+.provider-card .open-inside{background:var(--gold);color:#182131;border:0;border-radius:11px;padding:11px;font:inherit;font-weight:bold;cursor:pointer}
+@media(max-width:600px){#providerFrame{height:72vh;min-height:430px}.browser-toolbar{padding:10px}}
 </style></head>
 <body><main>
 <header class="brand"><div class="mark">ن</div><h1>نور میل</h1><p>یک صندوق موقت، ساده و رایگان</p><button id="installApp" class="secondary" type="button">⬇ نصب نور میل روی گوشی</button><p id="installHint" class="muted" style="font-size:12px;margin-top:8px">می‌توانید آن را به صفحه اصلی گوشی اضافه کنید.</p></header>
@@ -80,7 +90,7 @@ footer{text-align:center;color:#71839b;font-size:12px;line-height:2;margin:26px 
  <div class="providers-nav"><button id="showDirect">صندوق‌های داخل نورمیل</button><button id="showAll" class="secondary">فهرست همه سرویس‌ها</button></div>
  <div id="directProviders">
   <div class="provider-grid">
-   <article class="provider-card"><h3>Mail.tm</h3><span class="provider-tag">نمایش مستقیم در نورمیل</span><p>ساخت صندوق رایگان با API رسمی و نمایش پیام‌ها در همین صفحه. اطلاعات ورود برای بازیابی روی همین مرورگر ذخیره می‌شود.</p><button id="mailtmCreate">ساخت صندوق Mail.tm</button><div class="muted" id="mailtmAddress" style="direction:ltr;overflow-wrap:anywhere">هنوز صندوقی ساخته نشده</div><a href="https://mail.tm/" target="_blank" rel="noopener noreferrer">وب‌سایت رسمی Mail.tm</a><div class="provider-tools"><button id="mailtmRefresh" class="secondary" disabled>به‌روزرسانی</button></div><div id="mailtmList" class="provider-list muted">پیامی وجود ندارد.</div><div id="mailtmReader" class="provider-reader" hidden></div></article>
+   <article class="provider-card"><h3>Mail.tm</h3><span class="provider-tag">نمایش مستقیم در نورمیل</span><p>ساخت صندوق رایگان با API رسمی و نمایش پیام‌ها در همین صفحه. اطلاعات ورود برای بازیابی روی همین مرورگر ذخیره می‌شود.</p><button id="mailtmCreate">ساخت صندوق Mail.tm</button><div class="muted" id="mailtmAddress" style="direction:ltr;overflow-wrap:anywhere">هنوز صندوقی ساخته نشده</div><button type="button" class="secondary" data-provider-url="https://mail.tm/" data-provider-name="Mail.tm">بازکردن سایت Mail.tm داخل نورمیل</button><div class="provider-tools"><button id="mailtmRefresh" class="secondary" disabled>به‌روزرسانی</button></div><div id="mailtmList" class="provider-list muted">پیامی وجود ندارد.</div><div id="mailtmReader" class="provider-reader" hidden></div></article>
    <article class="provider-card"><h3>Maildrop</h3><span class="provider-tag">نمایش مستقیم در نورمیل</span><p>صندوق عمومی بدون رمز؛ هرکسی که نام صندوق را بداند می‌تواند پیام‌های آن را ببیند. برای اطلاعات حساس استفاده نکنید.</p><div class="provider-tools"><input id="maildropName" placeholder="نام صندوق دلخواه" maxlength="40"><button id="maildropOpen">باز کردن</button></div><div class="muted" id="maildropAddress" style="direction:ltr;overflow-wrap:anywhere"></div><button id="maildropRefresh" class="secondary" disabled>بررسی پیام‌ها</button><div id="maildropList" class="provider-list muted">نام صندوق را وارد کنید.</div><div id="maildropReader" class="provider-reader" hidden></div></article>
    <article class="provider-card"><h3>Guerrilla Mail</h3><span class="provider-tag">نمایش مستقیم در نورمیل</span><p>اتصال فعلی نورمیل به Guerrilla Mail حفظ شده است. صندوق اصلی و آرشیو آن در بخش بالای صفحه قرار دارد.</p><a href="#address">رفتن به صندوق Guerrilla Mail</a></article>
   </div>
@@ -88,6 +98,18 @@ footer{text-align:center;color:#71839b;font-size:12px;line-height:2;margin:26px 
  <div id="allProviders" hidden><div class="provider-grid" id="providerGrid"></div></div>
  <section class="provider-card" style="margin-top:16px"><div class="inbox-head"><h3>آرشیو محلی پیام‌ها</h3><button id="archiveRefresh" class="secondary">نمایش آرشیو</button></div><p>نسخه‌ای از پیام‌هایی که داخل نورمیل باز کرده‌اید، روی همین مرورگر نگهداری می‌شود؛ حتی اگر بعداً از صندوق ارائه‌دهنده پاک شوند.</p><div id="archiveList" class="provider-list muted">برای دیدن پیام‌های ذخیره‌شده، دکمه را بزنید.</div><button id="archiveExport" class="secondary">خروجی پشتیبان JSON</button></section>
  <p class="muted" style="margin-top:14px">برچسب «گزارش‌شده» به معنی تضمین پذیرش توسط Grok یا سرویس‌های دیگر نیست؛ این فقط وضعیت فنی اتصال نورمیل را مشخص می‌کند.</p>
+</section>
+\n
+<section id="providerBrowser" class="panel" hidden>
+ <div class="browser-toolbar">
+  <button id="providerBack" class="secondary">← بازگشت به فهرست</button>
+  <div class="browser-title" id="providerBrowserTitle">مرورگر داخلی نورمیل</div>
+  <button id="providerReload" class="secondary">↻ تازه‌سازی</button>
+  <button id="providerExternal" class="secondary">بازکردن جداگانه</button>
+  <div class="browser-address" id="providerBrowserAddress"></div>
+ </div>
+ <div class="browser-frame-wrap"><iframe id="providerFrame" title="نمایش سایت ارائه‌دهنده در نورمیل" referrerpolicy="no-referrer" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen></iframe></div>
+ <p class="browser-note" id="providerBrowserNote">سایت در پنجره داخلی نورمیل بارگذاری می‌شود. اگر صفحه خالی ماند یا پیام عدم اجازه نمایش دیدید، آن سایت نمایش داخل قاب را مسدود کرده است؛ در این صورت می‌توانید گزینه «بازکردن جداگانه» را انتخاب کنید.</p>
 </section>
 \n<footer>این سرویس برای دریافت پیام‌های غیرحساس و کوتاه‌مدت است. برای حساب‌های مهم، بانکی یا اطلاعات خصوصی استفاده نکنید.<br>زیرساخت دریافت ایمیل: <a href="https://www.guerrillamail.com/" target="_blank" rel="noopener">Guerrilla Mail</a> · آدرس‌ها موقت هستند</footer>
 </main>
@@ -280,7 +302,9 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
   {name:'EmailTemp',url:null,tag:'نیازمند شناسایی دقیق',desc:'نام عمومی است و دامنه قطعی سرویس گزارش‌شده تأیید نشده است.'},
   {name:'MailDax',url:'https://maildax.cc/',tag:'سایت ارائه‌دهنده',desc:'وب‌سایت MailDax؛ فعلاً اتصال مستقیم API تأیید نشده است.'}
  ];
- function renderProviders(){const grid=$p('providerGrid');grid.replaceChildren();providers.forEach(item=>{const card=document.createElement('article');card.className='provider-card';const h=document.createElement('h3');h.textContent=item.name;const tag=document.createElement('span');tag.className='provider-tag '+(item.url&&item.tag!=='نمایش مستقیم در نورمیل'?'external':'pending');tag.textContent=item.tag;const desc=document.createElement('p');desc.textContent=item.desc;card.append(h,tag,desc);if(item.url){const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='باز کردن سرویس';card.append(a)}else{const b=document.createElement('button');b.className='secondary';b.disabled=true;b.textContent='لینک در انتظار تأیید';card.append(b)}grid.append(card)})}
+ function openProvider(url,name){if(!url)return;currentProviderUrl=url;$p('providerBrowserTitle').textContent=name||'سایت ارائه‌دهنده';$p('providerBrowserAddress').textContent=url;$p('providerBrowserNote').textContent='در حال بارگذاری '+(name||'سایت')+' داخل نورمیل… اگر صفحه خالی ماند یا پیام عدم اجازه نمایش دیدید، میزبان نمایش داخل قاب را مسدود کرده است؛ گزینه «بازکردن جداگانه» را بزنید.';$p('providerFrame').src='about:blank';$p('providerBrowser').hidden=false;$p('providersPanel').hidden=true;$p('providerBrowser').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$p('providerFrame').src=url,30);clearTimeout(providerLoadTimer);providerLoadTimer=setTimeout(()=>$p('providerBrowserNote').textContent='اگر صفحه همچنان خالی است، احتمالاً سایت میزبان نمایش داخل قاب را مسدود کرده است. می‌توانید دوباره تلاش کنید یا آن را جداگانه باز کنید.',9000)}
+ let currentProviderUrl='';let providerLoadTimer=null;
+ function renderProviders(){const grid=$p('providerGrid');grid.replaceChildren();providers.forEach(item=>{const card=document.createElement('article');card.className='provider-card';const h=document.createElement('h3');h.textContent=item.name;const tag=document.createElement('span');tag.className='provider-tag '+(item.url&&item.tag!=='نمایش مستقیم در نورمیل'?'external':'pending');tag.textContent=item.tag;const desc=document.createElement('p');desc.textContent=item.desc;card.append(h,tag,desc);if(item.url){const b=document.createElement('button');b.className='open-inside';b.type='button';b.textContent='باز کردن داخل نورمیل';b.addEventListener('click',()=>openProvider(item.url,item.name));card.append(b)}else{const b=document.createElement('button');b.className='secondary';b.disabled=true;b.textContent='لینک در انتظار تأیید';card.append(b)}grid.append(card)})}
  $p('showDirect').addEventListener('click',()=>{$p('directProviders').hidden=false;$p('allProviders').hidden=true});
  $p('showAll').addEventListener('click',()=>{$p('directProviders').hidden=true;$p('allProviders').hidden=false});
  const tmKey='noormail_mailtm_v1';let tm=null;
@@ -305,7 +329,12 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
  $p('archiveRefresh').addEventListener('click',showArchive);
  $p('archiveExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(readArchive(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='noor-mail-archive.json';a.click();URL.revokeObjectURL(url)});
 
- renderProviders();
+
+ $p('providerBack').addEventListener('click',()=>{$p('providerFrame').src='about:blank';$p('providerBrowser').hidden=true;$p('providersPanel').hidden=false;$p('providersPanel').scrollIntoView({behavior:'smooth',block:'start'});currentProviderUrl='';});
+ $p('providerReload').addEventListener('click',()=>{if(currentProviderUrl){$p('providerFrame').src='about:blank';setTimeout(()=>$p('providerFrame').src=currentProviderUrl,50)}});
+ $p('providerExternal').addEventListener('click',()=>{if(currentProviderUrl)window.open(currentProviderUrl,'_blank','noopener,noreferrer')});
+ document.querySelectorAll('[data-provider-url]').forEach(b=>b.addEventListener('click',()=>openProvider(b.dataset.providerUrl,b.dataset.providerName)));
+\n renderProviders();
 })();
 </script>
 </body></html>
