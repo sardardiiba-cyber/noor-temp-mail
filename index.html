@@ -43,6 +43,17 @@ footer{text-align:center;color:#71839b;font-size:12px;line-height:2;margin:26px 
 .email-glass-link:active{transform:scale(.98)}
 #reader .email-glass-link{white-space:normal}
 @media(max-width:600px){main{margin:25px auto}.panel{padding:17px}.brand h1{font-size:25px}.address-row{flex-direction:column;align-items:stretch}.address{width:100%}.address-row button{width:100%}.actions button{flex:1}}
+
+/* Multi-provider inbox */
+.providers-nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.providers-nav button{flex:1;min-width:120px}
+.provider-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}
+.provider-card{border:1px solid var(--line);border-radius:15px;padding:15px;background:#0d1828;display:flex;flex-direction:column;gap:9px;min-width:0}
+.provider-card h3{margin:0;font-size:16px}.provider-card p{margin:0;color:var(--muted);font-size:12px;line-height:1.8;flex:1}
+.provider-tag{align-self:flex-start;border-radius:20px;padding:5px 9px;font-size:11px;background:#183c32;color:#a8e7c4;border:1px solid #2a614c}
+.provider-tag.external{background:#3a3020;color:#f0d18a;border-color:#66502c}.provider-tag.pending{background:#342a3d;color:#d9b8ed;border-color:#59446b}
+.provider-card button,.provider-card a{display:block;text-align:center;text-decoration:none}.provider-card a{background:#263850;color:#e7edf7;border:1px solid #3b506c;border-radius:11px;padding:11px;font-size:13px;font-weight:bold}
+.provider-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.provider-tools input{min-width:0;flex:1;background:#0b1422;border:1px solid #30445e;border-radius:10px;padding:12px;color:#fff;font:inherit;direction:ltr}
+.provider-list{margin-top:12px}.provider-mail{padding:12px 4px;border-top:1px solid var(--line);cursor:pointer}.provider-mail strong{display:block}.provider-mail small{display:block;color:var(--muted);margin-top:5px}.provider-reader{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;background:#0b1422;border-radius:12px;padding:14px;margin-top:10px;max-height:360px;overflow:auto;direction:auto}
 </style></head>
 <body><main>
 <header class="brand"><div class="mark">ن</div><h1>نور میل</h1><p>یک صندوق موقت، ساده و رایگان</p><button id="installApp" class="secondary" type="button">⬇ نصب نور میل روی گوشی</button><p id="installHint" class="muted" style="font-size:12px;margin-top:8px">می‌توانید آن را به صفحه اصلی گوشی اضافه کنید.</p></header>
@@ -62,7 +73,22 @@ footer{text-align:center;color:#71839b;font-size:12px;line-height:2;margin:26px 
 </section>
 <section class="panel"><div class="inbox-head"><h2>صندوق ورودی</h2><span id="count" class="count">۰ پیام</span></div><div id="inbox" class="empty">هنوز پیامی دریافت نشده است.</div></section>
 <section id="readerPanel" class="panel" hidden><div class="inbox-head"><h2 id="subject">متن پیام</h2><button id="close" class="secondary">بستن</button></div><p id="from" class="muted"></p><div id="reader"></div></section>
-<footer>این سرویس برای دریافت پیام‌های غیرحساس و کوتاه‌مدت است. برای حساب‌های مهم، بانکی یا اطلاعات خصوصی استفاده نکنید.<br>زیرساخت دریافت ایمیل: <a href="https://www.guerrillamail.com/" target="_blank" rel="noopener">Guerrilla Mail</a> · آدرس‌ها موقت هستند</footer>
+
+<section class="panel" id="providersPanel">
+ <div class="inbox-head"><h2>سرویس‌های ایمیل در نور میل</h2><span class="count">۱۰ سرویس گزارش‌شده</span></div>
+ <p class="muted">سرویس‌های دارای اتصال مستقیم، همین‌جا صندوق و پیام‌ها را نمایش می‌دهند. سرویس‌های دیگر با برچسب جداگانه از طریق وب‌سایت خودشان باز می‌شوند.</p>
+ <div class="providers-nav"><button id="showDirect">صندوق‌های داخل نورمیل</button><button id="showAll" class="secondary">فهرست همه سرویس‌ها</button></div>
+ <div id="directProviders">
+  <div class="provider-grid">
+   <article class="provider-card"><h3>Mail.tm</h3><span class="provider-tag">نمایش مستقیم در نورمیل</span><p>ساخت صندوق رایگان با API رسمی و نمایش پیام‌ها در همین صفحه. اطلاعات ورود برای بازیابی روی همین مرورگر ذخیره می‌شود.</p><button id="mailtmCreate">ساخت صندوق Mail.tm</button><div class="muted" id="mailtmAddress" style="direction:ltr;overflow-wrap:anywhere">هنوز صندوقی ساخته نشده</div><div class="provider-tools"><button id="mailtmRefresh" class="secondary" disabled>به‌روزرسانی</button></div><div id="mailtmList" class="provider-list muted">پیامی وجود ندارد.</div><div id="mailtmReader" class="provider-reader" hidden></div></article>
+   <article class="provider-card"><h3>Maildrop</h3><span class="provider-tag">نمایش مستقیم در نورمیل</span><p>صندوق عمومی بدون رمز؛ هرکسی که نام صندوق را بداند می‌تواند پیام‌های آن را ببیند. برای اطلاعات حساس استفاده نکنید.</p><div class="provider-tools"><input id="maildropName" placeholder="نام صندوق دلخواه" maxlength="40"><button id="maildropOpen">باز کردن</button></div><div class="muted" id="maildropAddress" style="direction:ltr;overflow-wrap:anywhere"></div><button id="maildropRefresh" class="secondary" disabled>بررسی پیام‌ها</button><div id="maildropList" class="provider-list muted">نام صندوق را وارد کنید.</div><div id="maildropReader" class="provider-reader" hidden></div></article>
+   <article class="provider-card"><h3>Guerrilla Mail</h3><span class="provider-tag">نمایش مستقیم در نورمیل</span><p>اتصال فعلی نورمیل به Guerrilla Mail حفظ شده است. صندوق اصلی و آرشیو آن در بخش بالای صفحه قرار دارد.</p><a href="#address">رفتن به صندوق Guerrilla Mail</a></article>
+  </div>
+ </div>
+ <div id="allProviders" hidden><div class="provider-grid" id="providerGrid"></div></div>
+ <p class="muted" style="margin-top:14px">برچسب «گزارش‌شده» به معنی تضمین پذیرش توسط Grok یا سرویس‌های دیگر نیست؛ این فقط وضعیت فنی اتصال نورمیل را مشخص می‌کند.</p>
+</section>
+\n<footer>این سرویس برای دریافت پیام‌های غیرحساس و کوتاه‌مدت است. برای حساب‌های مهم، بانکی یا اطلاعات خصوصی استفاده نکنید.<br>زیرساخت دریافت ایمیل: <a href="https://www.guerrillamail.com/" target="_blank" rel="noopener">Guerrilla Mail</a> · آدرس‌ها موقت هستند</footer>
 </main>
 <script>
 const API='https://api.guerrillamail.com/ajax.php';
@@ -237,4 +263,41 @@ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();ins
 window.addEventListener('appinstalled',()=>{installPrompt=null;installButton.hidden=true;$('installHint').textContent='نور میل با موفقیت به گوشی اضافه شد.'});
 installButton.addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;installPrompt=null;$('installHint').textContent=choice.outcome==='accepted'?'در حال نصب نور میل…':'نصب انجام نشد؛ هر زمان خواستید دوباره امتحان کنید.'}else{$('installHint').textContent='در Chrome: منوی سه‌نقطه را باز کنید و «Install app» یا «Add to Home screen» را بزنید. در آیفون: Share و سپس Add to Home Screen را انتخاب کنید.'}});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{$('installHint').textContent='برای نصب، صفحه را یک‌بار تازه‌سازی کنید.'}))}
-</script></body></html>
+</script>
+<script>
+(()=>{
+ const $p=id=>document.getElementById(id);
+ const providers=[
+  {name:'EmailOnDeck',url:'https://www.emailondeck.com/',tag:'سایت ارائه‌دهنده',desc:'پیام‌ها در سایت EmailOnDeck نمایش داده می‌شوند؛ API عمومی رایگان برای ادغام مستقیم تأیید نشده است.'},
+  {name:'Maildrop',url:'https://maildrop.cc/',tag:'نمایش مستقیم در نورمیل',desc:'API عمومی GraphQL؛ صندوق عمومی و بدون رمز.'},
+  {name:'Mailwave',url:'https://mailwave.dev/',tag:'سایت ارائه‌دهنده',desc:'API رسمی نیازمند کلید شخصی و دسترسی پولی است؛ کلید محرمانه نباید در کد عمومی قرار گیرد.'},
+  {name:'RovixCloud',url:null,tag:'آدرس رسمی تأیید نشده',desc:'برای جلوگیری از هدایت به دامنه اشتباه، فعلاً لینک فعال نشده است.'},
+  {name:'Evapmail',url:null,tag:'آدرس رسمی تأیید نشده',desc:'برای جلوگیری از هدایت به دامنه اشتباه، فعلاً لینک فعال نشده است.'},
+  {name:'Inboxes',url:null,tag:'نیازمند شناسایی دقیق',desc:'نام عمومی است و دامنه قطعی سرویس موردنظر تأیید نشده است.'},
+  {name:'Temporary-Mail',url:null,tag:'نیازمند شناسایی دقیق',desc:'چند سرویس با نام مشابه وجود دارد؛ لینک رسمی قطعی تأیید نشده است.'},
+  {name:'Moakt',url:'https://www.moakt.com/',tag:'سایت ارائه‌دهنده',desc:'در نورمیل لینک می‌شود؛ نمایش مستقیم/API در دسترس تأیید نشده است.'},
+  {name:'EmailTemp',url:null,tag:'نیازمند شناسایی دقیق',desc:'نام عمومی است و دامنه قطعی سرویس گزارش‌شده تأیید نشده است.'},
+  {name:'MailDax',url:null,tag:'نیازمند شناسایی دقیق',desc:'دامنه رسمی قطعی در بررسی فعلی تأیید نشده است.'}
+ ];
+ function renderProviders(){const grid=$p('providerGrid');grid.replaceChildren();providers.forEach(item=>{const card=document.createElement('article');card.className='provider-card';const h=document.createElement('h3');h.textContent=item.name;const tag=document.createElement('span');tag.className='provider-tag '+(item.url&&item.tag!=='نمایش مستقیم در نورمیل'?'external':'pending');tag.textContent=item.tag;const desc=document.createElement('p');desc.textContent=item.desc;card.append(h,tag,desc);if(item.url){const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='باز کردن سرویس';card.append(a)}else{const b=document.createElement('button');b.className='secondary';b.disabled=true;b.textContent='لینک در انتظار تأیید';card.append(b)}grid.append(card)})}
+ $p('showDirect').addEventListener('click',()=>{$p('directProviders').hidden=false;$p('allProviders').hidden=true});
+ $p('showAll').addEventListener('click',()=>{$p('directProviders').hidden=true;$p('allProviders').hidden=false});
+ const tmKey='noormail_mailtm_v1';let tm=null;
+ function tmSave(){try{localStorage.setItem(tmKey,JSON.stringify(tm))}catch{}}
+ function tmStatus(text){$p('mailtmAddress').textContent=text}
+ async function tmReq(path,opts={}){const headers={'Content-Type':'application/json',...(opts.headers||{})};if(tm?.token)headers.Authorization='Bearer '+tm.token;const res=await fetch('https://api.mail.tm'+path,{...opts,headers});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data['hydra:description']||data.message||'خطا در ارتباط با Mail.tm ('+res.status+')');return data}
+ async function tmCreate(){const btn=$p('mailtmCreate');btn.disabled=true;tmStatus('در حال ساخت صندوق…');try{const ds=await tmReq('/domains');const domains=(ds['hydra:member']||[]).filter(x=>x.isActive&&!x.isPrivate);if(!domains.length)throw new Error('دامنه فعالی در دسترس نیست.');const domain=domains[Math.floor(Math.random()*domains.length)].domain;const username='noor'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-3);const address=username+'@'+domain;const password='N'+crypto.randomUUID()+'a9!';await tmReq('/accounts',{method:'POST',body:JSON.stringify({address,password})});const auth=await tmReq('/token',{method:'POST',body:JSON.stringify({address,password})});tm={address,password,token:auth.token,created:Date.now(),messages:[]};tmSave();tmStatus(address);$p('mailtmRefresh').disabled=false;$p('mailtmList').textContent='صندوق ساخته شد؛ در انتظار پیام…';await tmLoad()}catch(e){tmStatus(e.message)}finally{btn.disabled=false}}
+ async function tmLoad(){if(!tm?.token)return;try{const data=await tmReq('/messages?page=1');const list=data['hydra:member']||[];tm.messages=list;tmSave();const box=$p('mailtmList');box.replaceChildren();if(!list.length){box.textContent='هنوز پیامی دریافت نشده است.';return}list.forEach(m=>{const el=document.createElement('div');el.className='provider-mail';const b=document.createElement('strong');b.textContent=m.subject||'(بدون موضوع)';const s=document.createElement('small');s.textContent=(m.from?.address||'فرستنده نامشخص')+' · '+(m.createdAt||'');el.append(b,s);el.addEventListener('click',()=>tmRead(m.id));box.append(el)})}catch(e){$p('mailtmList').textContent=e.message}}
+ async function tmRead(id){try{const m=await tmReq('/messages/'+encodeURIComponent(id));const body=m.text||m.intro||m.html||'متن پیام خالی است.';const saved={id,provider:'Mail.tm',address:tm.address,subject:m.subject,from:m.from?.address||'',body,received:m.createdAt};const key='noormail_archive_all_v1';let arr=[];try{arr=JSON.parse(localStorage.getItem(key)||'[]')}catch{};arr=arr.filter(x=>!(x.provider===saved.provider&&x.id===id));arr.unshift(saved);try{localStorage.setItem(key,JSON.stringify(arr))}catch{}const reader=$p('mailtmReader');reader.hidden=false;reader.textContent='موضوع: '+(m.subject||'')+'\nفرستنده: '+(m.from?.address||'')+'\n\n'+body}catch(e){$p('mailtmReader').hidden=false;$p('mailtmReader').textContent=e.message}}
+ $p('mailtmCreate').addEventListener('click',tmCreate);$p('mailtmRefresh').addEventListener('click',tmLoad);
+ try{tm=JSON.parse(localStorage.getItem(tmKey)||'null');if(tm?.token){tmStatus(tm.address);$p('mailtmRefresh').disabled=false;tmLoad()}}catch{}
+ const mdKey='noormail_maildrop_v1';let md='';
+ async function mdGraph(query){const res=await fetch('https://api.maildrop.cc/graphql',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query})});const json=await res.json();if(!res.ok||json.errors)throw new Error(json.errors?.[0]?.message||'Maildrop پاسخ نداد.');return json.data}
+ async function mdOpen(){const name=$p('maildropName').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,'');if(name.length<2){$p('maildropList').textContent='نام صندوق را دست‌کم دو حرف وارد کنید.';return}md=name;$p('maildropAddress').textContent=md+'@maildrop.cc';try{localStorage.setItem(mdKey,md)}catch{}await mdLoad()}
+ async function mdLoad(){if(!md)return;$p('maildropRefresh').disabled=true;$p('maildropList').textContent='در حال دریافت پیام‌ها…';try{const data=await mdGraph('query { inbox(mailbox:"'+md+'") { id headerfrom subject date } }');const list=data.inbox||[];const box=$p('maildropList');box.replaceChildren();if(!list.length){box.textContent='صندوق خالی است.';return}list.forEach(m=>{const el=document.createElement('div');el.className='provider-mail';const b=document.createElement('strong');b.textContent=m.subject||'(بدون موضوع)';const s=document.createElement('small');s.textContent=(m.headerfrom||'فرستنده نامشخص')+' · '+(m.date||'');el.append(b,s);el.addEventListener('click',()=>mdRead(m.id));box.append(el)})}catch(e){$p('maildropList').textContent=e.message}finally{$p('maildropRefresh').disabled=false}}
+ async function mdRead(id){try{const data=await mdGraph('query { message(mailbox:"'+md+'", id:"'+String(id).replace(/[^a-zA-Z0-9_-]/g,'')+'") { id headerfrom subject date data html } }');const m=data.message||{};const body=m.html||m.data||'متن پیام خالی است.';const saved={id,provider:'Maildrop',address:md+'@maildrop.cc',subject:m.subject,from:m.headerfrom||'',body,received:m.date};const key='noormail_archive_all_v1';let arr=[];try{arr=JSON.parse(localStorage.getItem(key)||'[]')}catch{};arr=arr.filter(x=>!(x.provider===saved.provider&&x.id===id));arr.unshift(saved);try{localStorage.setItem(key,JSON.stringify(arr))}catch{}const reader=$p('maildropReader');reader.hidden=false;reader.textContent='موضوع: '+(m.subject||'')+'\nفرستنده: '+(m.headerfrom||'')+'\n\n'+(m.data||m.html||'متن پیام خالی است.')}catch(e){$p('maildropReader').hidden=false;$p('maildropReader').textContent=e.message}}
+ $p('maildropOpen').addEventListener('click',mdOpen);$p('maildropRefresh').addEventListener('click',mdLoad);try{md=localStorage.getItem(mdKey)||'';if(md){$p('maildropName').value=md;$p('maildropAddress').textContent=md+'@maildrop.cc';$p('maildropRefresh').disabled=false;mdLoad()}}catch{}
+ renderProviders();
+})();
+</script>
+</body></html>
