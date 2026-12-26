@@ -272,13 +272,13 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
   {name:'EmailOnDeck',url:'https://www.emailondeck.com/',tag:'سایت ارائه‌دهنده',desc:'پیام‌ها در سایت EmailOnDeck نمایش داده می‌شوند؛ API عمومی رایگان برای ادغام مستقیم تأیید نشده است.'},
   {name:'Maildrop',url:'https://maildrop.cc/',tag:'نمایش مستقیم در نورمیل',desc:'API عمومی GraphQL؛ صندوق عمومی و بدون رمز.'},
   {name:'Mailwave',url:'https://mailwave.dev/',tag:'سایت ارائه‌دهنده',desc:'API رسمی نیازمند کلید شخصی و دسترسی پولی است؛ کلید محرمانه نباید در کد عمومی قرار گیرد.'},
-  {name:'RovixCloud',url:null,tag:'آدرس رسمی تأیید نشده',desc:'برای جلوگیری از هدایت به دامنه اشتباه، فعلاً لینک فعال نشده است.'},
+  {name:'RovixCloud',url:'https://www.rovixcloud.com/temp-mail',tag:'سایت ارائه‌دهنده',desc:'صفحه رسمی سرویس موقت؛ پیام‌ها فعلاً در وب‌سایت ارائه‌دهنده دیده می‌شوند.'},
   {name:'Evapmail',url:null,tag:'آدرس رسمی تأیید نشده',desc:'برای جلوگیری از هدایت به دامنه اشتباه، فعلاً لینک فعال نشده است.'},
-  {name:'Inboxes',url:null,tag:'نیازمند شناسایی دقیق',desc:'نام عمومی است و دامنه قطعی سرویس موردنظر تأیید نشده است.'},
-  {name:'Temporary-Mail',url:null,tag:'نیازمند شناسایی دقیق',desc:'چند سرویس با نام مشابه وجود دارد؛ لینک رسمی قطعی تأیید نشده است.'},
+  {name:'Inboxes',url:'https://inboxes.com/',tag:'سایت ارائه‌دهنده',desc:'وب‌سایت رسمی Inboxes؛ API آن در سرویس جداگانه و از طریق RapidAPI ارائه می‌شود.'},
+  {name:'Temporary-Mail',url:'https://temporarymail.com/en/',tag:'سایت ارائه‌دهنده',desc:'صفحه سرویس Temporary Mail؛ نمایش پیام‌ها در وب‌سایت خودش انجام می‌شود.'},
   {name:'Moakt',url:'https://www.moakt.com/',tag:'سایت ارائه‌دهنده',desc:'در نورمیل لینک می‌شود؛ نمایش مستقیم/API در دسترس تأیید نشده است.'},
   {name:'EmailTemp',url:null,tag:'نیازمند شناسایی دقیق',desc:'نام عمومی است و دامنه قطعی سرویس گزارش‌شده تأیید نشده است.'},
-  {name:'MailDax',url:null,tag:'نیازمند شناسایی دقیق',desc:'دامنه رسمی قطعی در بررسی فعلی تأیید نشده است.'}
+  {name:'MailDax',url:'https://maildax.cc/',tag:'سایت ارائه‌دهنده',desc:'وب‌سایت MailDax؛ فعلاً اتصال مستقیم API تأیید نشده است.'}
  ];
  function renderProviders(){const grid=$p('providerGrid');grid.replaceChildren();providers.forEach(item=>{const card=document.createElement('article');card.className='provider-card';const h=document.createElement('h3');h.textContent=item.name;const tag=document.createElement('span');tag.className='provider-tag '+(item.url&&item.tag!=='نمایش مستقیم در نورمیل'?'external':'pending');tag.textContent=item.tag;const desc=document.createElement('p');desc.textContent=item.desc;card.append(h,tag,desc);if(item.url){const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='باز کردن سرویس';card.append(a)}else{const b=document.createElement('button');b.className='secondary';b.disabled=true;b.textContent='لینک در انتظار تأیید';card.append(b)}grid.append(card)})}
  $p('showDirect').addEventListener('click',()=>{$p('directProviders').hidden=false;$p('allProviders').hidden=true});
